@@ -4,7 +4,6 @@ Welcome to the linux-basics wiki!
 * [[What is Linux]]
 * [[What is Linux kernel]]
 * [[GNU Linux or Linux]]
-* [[What is Linux kernel]]
 
 
 ### Resources
