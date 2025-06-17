@@ -20,3 +20,9 @@ When an operating system starts:
 ## Kernel in Action
 
 ![kernel image](https://cdn.hashnode.com/res/hashnode/image/upload/v1719844849011/f4bb226e-f319-4cb5-bfc9-c1a80401123e.png)
+
+
+## Types of Kernel
+1. **Monolithic** - ex- Linux
+2. **Microkernel** - ex - Minix
+3. **Hybrid Kernel** - ex - Windows, Macos
