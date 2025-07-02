@@ -1,4 +1,5 @@
-## Cloning a WordPress Site: General Process and Example Implementation
+
+# Cloning a WordPress Site: General Process and Example Implementation
 
 This document outlines a comprehensive, step-by-step process for cloning a WordPress site into a separate UAT (User Acceptance Testing) environment on the same Apache and MySQL server. It covers:
 
@@ -10,112 +11,71 @@ This document outlines a comprehensive, step-by-step process for cloning a WordP
 
 ---
 
-### 1. General Process Overview
+## 1. General Process Overview
 
 Below is a reusable workflow you can apply to clone any WordPress site, with example commands for each step.
 
-1. **Prepare the Server Environment**
-   - Ensure Apache and MySQL are installed and running:
-     ```bash
-     sudo systemctl status apache2
-     sudo systemctl status mysql
-     ```
-   - Confirm your document root (e.g., `/var/www/html`) and superuser access.
-
-2. **Duplicate WordPress Files**
-   - Change into your web root and copy the directory:
-     ```bash
-     cd /var/www/html
-     sudo cp -a <prod-dir> <uat-dir>
-     # e.g., sudo cp -a blog newblog
-     ```
-
-3. **Create a New Database**
-   - Log into MySQL as root and create a new schema:
-     ```bash
-     sudo mysql
-     ```
-     ```sql
-     CREATE DATABASE <uat_db> CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-     CREATE USER '<uat_user>'@'localhost' IDENTIFIED BY '<password>';
-     GRANT ALL PRIVILEGES ON <uat_db>.* TO '<uat_user>'@'localhost';
-     FLUSH PRIVILEGES;
-     EXIT;
-     ```
-
-4. **Export Production Data**
-   - From the shell (not in `mysql>`), dump the prod database:
-     ```bash
-     mysqldump --no-tablespaces -u <prod_user> -p <prod_db> > /tmp/prod_dump.sql
-     ```
-
-5. **Import into UAT Database**
-   - Load that dump into the new database:
-     ```bash
-     mysql -u <uat_user> -p <uat_db> < /tmp/prod_dump.sql
-     ```
-
-6. **Configure the UAT Site**
-   - Open `wp-config.php` in the clone directory and update credentials:
-     ```php
-     define('DB_NAME',     '<uat_db>');
-     define('DB_USER',     '<uat_user>');
-     define('DB_PASSWORD', '<password>');
-     define('DB_HOST',     'localhost');
-     ```
-
-7. **Update Site URLs**
-   - Use WP-CLI to replace URLs (handles serialized data):
-     ```bash
-     cd /var/www/html/<uat-dir>
-     wp search-replace 'http://<domain>/<prod-dir>' 'http://<domain>/<uat-dir>' --all-tables --precise --recurse-objects
-     ```
-
-8. **Adjust File Ownership & Permissions**
-   - Determine Apache’s user (e.g., `www-data` or `apache`) and run:
-     ```bash
-     sudo chown -R <apache_user>:<apache_user> /var/www/html/<uat-dir>
-     sudo find /var/www/html/<uat-dir> -type d -exec chmod 755 {} \;
-     sudo find /var/www/html/<uat-dir> -type f -exec chmod 644 {} \;
-     ```
-
-9. **Verify Apache Configuration**
-   - Ensure your VirtualHost or default config allows `.htaccess` overrides:
-     ```apache
-     <Directory /var/www/html/<uat-dir>>
-         AllowOverride All
-         Require all granted
-     </Directory>
-     ```
-   - Reload Apache:
-     ```bash
-     sudo systemctl reload apache2
-     ```
-
-10. **Test & Validate**
-    - Visit the new site and admin URLs:
-      ```bash
-      curl -I http://<domain>/<uat-dir>
-      curl -I http://<domain>/<uat-dir>/wp-admin
-      ```
-    - Confirm expected `200 OK` responses and functionality.
+### 1.1 Prepare the Server Environment
+```bash
+sudo systemctl status apache2
+sudo systemctl status mysql
+```
 
 ---
 
-### 2. Example Implementation: `/blog` → `/newblog`
+### 1.2 Set Up Apache VirtualHost for the UAT Site (on Port 8080)
 
-#### 2.1 File Copy
+1. **Create a new VirtualHost configuration**:
+   ```bash
+   sudo cp /etc/apache2/sites-available/000-default.conf /etc/apache2/sites-available/uat-blog.conf
+   ```
+
+2. **Edit `uat-blog.conf`**:
+   ```bash
+   sudo nano /etc/apache2/sites-available/uat-blog.conf
+   ```
+   Change contents to:
+   ```apache
+   <VirtualHost *:8080>
+       ServerAdmin webmaster@localhost
+       DocumentRoot /var/www/html/newblog
+
+       <Directory /var/www/html/newblog>
+           AllowOverride All
+           Require all granted
+       </Directory>
+
+       ErrorLog ${APACHE_LOG_DIR}/uat-blog-error.log
+       CustomLog ${APACHE_LOG_DIR}/uat-blog-access.log combined
+   </VirtualHost>
+   ```
+
+3. **Allow Apache to listen on port 8080**:
+   ```bash
+   echo "Listen 8080" | sudo tee /etc/apache2/ports.conf
+   ```
+
+4. **Enable the UAT site**:
+   ```bash
+   sudo a2ensite uat-blog.conf
+   ```
+
+5. **Restart Apache**:
+   ```bash
+   sudo systemctl restart apache2
+   ```
+
+---
+
+### 1.3 Duplicate WordPress Files
 ```bash
 cd /var/www/html
-# Use sudo if permission denied
-auth@shell:~$ sudo cp -a blog newblog
+sudo cp -a blog newblog
 ```
-- **`cp -a`**: Recursively copies files and preserves attributes (owners, timestamps, symlinks).
 
-#### 2.2 Database Setup
+### 1.4 Create a New Database
 ```bash
-# Log in as root to MySQL
-auth@shell:~$ sudo mysql
+sudo mysql
 ```
 ```sql
 CREATE DATABASE wp_newblog_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -123,21 +83,18 @@ GRANT ALL PRIVILEGES ON wp_newblog_db.* TO 'shivraj'@'localhost' IDENTIFIED BY '
 FLUSH PRIVILEGES;
 EXIT;
 ```
-- **`CREATE DATABASE`**: Establishes a new schema for the clone.
-- **`GRANT ALL PRIVILEGES`**: Gives the user full control over the new DB.
 
-#### 2.3 Data Export & Import
+### 1.5 Export Production Data
 ```bash
-# From shell, not inside mysql>
-auth@shell:~$ mysqldump --no-tablespaces -u shivraj -p wp_blog_db > /tmp/wp_blog_db.sql
-# Enter password when prompted
+mysqldump --no-tablespaces -u shivraj -p wp_blog_db > /tmp/wp_blog_db.sql
 ```
-```bash
-auth@shell:~$ mysql -u shivraj -p wp_newblog_db < /tmp/wp_blog_db.sql
-```
-- **`--no-tablespaces`**: Skips tablespace metadata to avoid PROCESS privilege errors.
 
-#### 2.4 Configure wp-config.php
+### 1.6 Import into UAT Database
+```bash
+mysql -u shivraj -p wp_newblog_db < /tmp/wp_blog_db.sql
+```
+
+### 1.7 Configure the UAT Site
 Edit `/var/www/html/newblog/wp-config.php`:
 ```php
 define('DB_NAME', 'wp_newblog_db');
@@ -145,81 +102,144 @@ define('DB_USER', 'shivraj');
 define('DB_PASSWORD', 'YourPassword!');
 define('DB_HOST', 'localhost');
 ```
-- Sets the clone to connect to the new DB.
 
-#### 2.5 URL Replacement
+### 1.8 Update Site URLs
 ```bash
 cd /var/www/html/newblog
-wp search-replace 'http://localhost/blog' 'http://localhost/newblog' --all-tables --precise --recurse-objects
+wp search-replace 'http://localhost/blog' 'http://localhost:8080' --all-tables --precise --recurse-objects
 ```
-- **`wp search-replace`**: Updates all occurrences in tables, handling serialized data.
 
-#### 2.6 Permissions & Ownership
+### 1.9 Adjust File Ownership & Permissions
 ```bash
-# Determine run user, e.g., www-data or apache
-auth@shell:~$ grep -E 'APACHE_RUN_USER' /etc/apache2/envvars
-# Suppose it's www-data
-auth@shell:~$ sudo chown -R www-data:www-data /var/www/html/newblog
+sudo chown -R www-data:www-data /var/www/html/newblog
 sudo find /var/www/html/newblog -type d -exec chmod 755 {} \;
 sudo find /var/www/html/newblog -type f -exec chmod 644 {} \;
 ```
 
-#### 2.7 Apache Configuration & Reload
-Ensure your `<VirtualHost>` allows serving `newblog` (no changes needed if root already allows). Then:
+### 1.10 Test & Validate
 ```bash
-sudo systemctl reload apache2
+curl -I http://localhost/blog
+curl -I http://localhost:8080
 ```
 
-#### 2.8 Testing
-- **Front‑end:** Visit `http://localhost/newblog` and verify the homepage.
-- **Dashboard:** Log in at `http://localhost/newblog/wp-admin`.
-- Check posts, pages, media, and plugins under the new path.
+---
+
+## 2. Example Implementation: `/blog` → `/newblog`
+
+### 2.0 Apache VirtualHost Setup (Port 8080)
+
+```bash
+sudo cp /etc/apache2/sites-available/000-default.conf /etc/apache2/sites-available/uat-blog.conf
+sudo nano /etc/apache2/sites-available/uat-blog.conf
+```
+
+Apache config:
+```apache
+<VirtualHost *:8080>
+    ServerAdmin webmaster@localhost
+    DocumentRoot /var/www/html/newblog
+
+    <Directory /var/www/html/newblog>
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    ErrorLog ${APACHE_LOG_DIR}/uat-blog-error.log
+    CustomLog ${APACHE_LOG_DIR}/uat-blog-access.log combined
+</VirtualHost>
+```
+
+```bash
+echo "Listen 8080" | sudo tee /etc/apache2/ports.conf
+sudo a2ensite uat-blog.conf
+sudo systemctl restart apache2
+```
+
+### 2.1 File Copy
+```bash
+cd /var/www/html
+sudo cp -a blog newblog
+```
+
+### 2.2 Database Setup
+```bash
+sudo mysql
+```
+```sql
+CREATE DATABASE wp_newblog_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL PRIVILEGES ON wp_newblog_db.* TO 'shivraj'@'localhost' IDENTIFIED BY 'YourPassword!';
+FLUSH PRIVILEGES;
+EXIT;
+```
+
+### 2.3 Data Export & Import
+```bash
+mysqldump --no-tablespaces -u shivraj -p wp_blog_db > /tmp/wp_blog_db.sql
+mysql -u shivraj -p wp_newblog_db < /tmp/wp_blog_db.sql
+```
+
+### 2.4 Configure wp-config.php
+```php
+define('DB_NAME', 'wp_newblog_db');
+define('DB_USER', 'shivraj');
+define('DB_PASSWORD', 'YourPassword!');
+define('DB_HOST', 'localhost');
+```
+
+### 2.5 URL Replacement
+```bash
+cd /var/www/html/newblog
+wp search-replace 'http://localhost/blog' 'http://localhost:8080' --all-tables --precise --recurse-objects
+```
+
+### 2.6 Permissions & Ownership
+```bash
+sudo chown -R www-data:www-data /var/www/html/newblog
+sudo find /var/www/html/newblog -type d -exec chmod 755 {} \;
+sudo find /var/www/html/newblog -type f -exec chmod 644 {} \;
+```
+
+### 2.7 Apache Configuration & Reload
+Already completed in Step 2.0.
+
+### 2.8 Testing
+```bash
+curl -I http://localhost/blog
+curl -I http://localhost:8080
+```
 
 ---
 
-### 3. Issues Encountered & Solutions
+## 3. Issues Encountered & Solutions
 
-| Issue                                          | Cause & Solution                                                                                     |
-|-----------------------------------------------|------------------------------------------------------------------------------------------------------|
-| `Permission denied` when copying files        | Needed `sudo` to copy files under `/var/www/html`. Solved by using `sudo cp -a`.                      |
-| `mysqldump` tablespace error (`PROCESS`)      | Default dump includes tablespace queries needing elevated privileges. Solved with `--no-tablespaces`.  |
-| Access denied importing into new DB           | User lacked privileges on `wp_newblog_db`. Fixed via `GRANT ALL PRIVILEGES` in MySQL as root.         |
-
----
-
-### 4. Alternative Approaches
-
-- **Using `rsync`** instead of `cp`: Faster for incremental syncs (`rsync -a blog/ newblog/`).
-- **Database cloning via MySQL `CREATE DATABASE new LIKE old`** and `INSERT INTO new SELECT * FROM old` for small sites.
-- **Plugin-based migration**: Tools like **Duplicator** or **All-in-One WP Migration** to export/import packages.
+| Issue                                 | Solution                                                                 |
+|--------------------------------------|--------------------------------------------------------------------------|
+| `Permission denied` during copy      | Use `sudo cp -a`                                                         |
+| `mysqldump` tablespace error         | Use `--no-tablespaces` flag                                              |
+| Import access denied                 | Use `GRANT ALL PRIVILEGES` in MySQL                                     |
+| UAT site not loading on port 8080    | Update `ports.conf` and add VirtualHost for port 8080                   |
 
 ---
 
-### 5. Validation & Proof of Clone
+## 4. Alternative Approaches
 
-You can demonstrate the successful clone by:
-
-1. **Listing Databases**:
-   ```bash
-   mysql -u shivraj -p -e "SHOW DATABASES LIKE 'wp_%';"
-   ```
-   Should show `wp_blog_db` and `wp_newblog_db`.
-
-2. **Curl Requests**:
-   ```bash
-   curl -I http://localhost/blog | head -n1
-   curl -I http://localhost/newblog | head -n1
-   ```
-   Both should return `HTTP/1.1 200 OK`.
-
-3. **WP-CLI Checks**:
-   ```bash
-   cd /var/www/html/newblog
-   wp option get siteurl
-   wp option get home
-   ```
-   Both should output `http://localhost/newblog`.
-
+- `rsync` for faster directory syncs
+- MySQL `CREATE DATABASE new LIKE old`
+- WP migration plugins (e.g. Duplicator, All-in-One WP Migration)
 
 ---
-*End of Document*
+
+## 5. Validation & Proof of Clone
+
+```bash
+mysql -u shivraj -p -e "SHOW DATABASES LIKE 'wp_%';"
+curl -I http://localhost/blog
+curl -I http://localhost:8080
+
+cd /var/www/html/newblog
+wp option get siteurl
+wp option get home
+```
+All outputs should reflect the UAT site running independently on port 8080.
+
+---
