@@ -222,3 +222,9 @@ wp option get siteurl
 wp option get home
 </code></pre>
 <p>All outputs should reflect the UAT site running independently on port 8080.</p></body></html>
+
+
+
+### Resources
+
+[apachhe related details ](https://chat.qwen.ai/s/4fa29ce2-0153-4540-9a61-b269e1e6acd1?fev=0.0.134)
