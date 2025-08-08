@@ -1,15 +1,17 @@
-Welcome to the linux-basics wiki!
-
-### Introduction
-* [[What is Linux]]
-* [[What is Linux kernel]]
-* [[GNU Linux or Linux]]
-* [[Terminal vs Shell]]
-* [[Linux Filesystem Hierarchy]]
-
-For Commands refer the Resources section
-
-
-### Resources
-* [[Resources]]
-
+* [Home](https://github.com/shivraj-icm/onboarding-basics/wiki)
+* [Cloning a WordPress Site](https://github.com/shivraj-icm/onboarding-basics/wiki/Cloning-a-WordPress-Site)
+* [Cloning a WordPress Site with the rename table issue solved](https://github.com/shivraj-icm/onboarding-basics/wiki/Cloning-a-WordPress-Site-with-the-rename-table-issue-solved)
+* [GNU Linux or Linux](https://github.com/shivraj-icm/onboarding-basics/wiki/GNU-Linux-or-Linux)
+* [imp devops terms](https://github.com/shivraj-icm/onboarding-basics/wiki/imp-devops-terms)
+* [jenkins](https://github.com/shivraj-icm/onboarding-basics/wiki/jenkins)
+* [Learn to Live in Terminal – DevOps Essentials](https://github.com/shivraj-icm/onboarding-basics/wiki/Learn-to-Live-in-Terminal-%E2%80%93-DevOps-Essentials)
+* [Linux Filesystem Hierarchy](https://github.com/shivraj-icm/onboarding-basics/wiki/Linux-Filesystem-Hierarchy)
+* [mongodb: regex guide](https://github.com/shivraj-icm/onboarding-basics/wiki/mongodb:-regex-guide)
+* [mysql db cloning wp](https://github.com/shivraj-icm/onboarding-basics/wiki/mysql-db-cloning-wp)
+* [Nginx Guide](https://github.com/shivraj-icm/onboarding-basics/wiki/Nginx-Guide)
+* [Resources](https://github.com/shivraj-icm/onboarding-basics/wiki/Resources)
+* [Terminal vs Shell](https://github.com/shivraj-icm/onboarding-basics/wiki/Terminal-vs-Shell)
+* [Understanding HashRouter in React: Why the # in the URL?](https://github.com/shivraj-icm/onboarding-basics/wiki/Understanding-HashRouter-in-React:-Why-the-%23-in-the-URL%3F)
+* [Vim keybindings](https://github.com/shivraj-icm/onboarding-basics/wiki/Vim-keybindings)
+* [What is Linux](https://github.com/shivraj-icm/onboarding-basics/wiki/What-is-Linux)
+* [What is Linux kernel](https://github.com/shivraj-icm/onboarding-basics/wiki/What-is-Linux-kernel)
