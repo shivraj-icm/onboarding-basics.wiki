@@ -55,7 +55,7 @@ In this example, we will add the domain `incredvalueplus.com` to SES in the **Or
 #### Procedure
 1. **Open AWS SES**
    - Go to AWS Management Console → Amazon SES.
-   - In the left navigation menu, click **Verified Identities**.
+   - In the left navigation menu, click **Identities**.
    - Click **Create identity**.
 
 2. **Choose Identity Type**
@@ -66,11 +66,11 @@ In this example, we will add the domain `incredvalueplus.com` to SES in the **Or
      ```
 
 3. **Select Options**
-   - **Enable DKIM signing** — ✅ Check this.
-   - **Publish DNS records to Route 53** — ⚠️ Skip this in our case, because the domain’s hosted zone is in the **incredvalueplus AWS account**, not the Oro AWS account where we’re creating the identity. SES cannot auto-publish the DNS records across accounts. We will manually add them later in Route 53.
-   - **Enable Email From domain (Custom MAIL FROM)** — ✅ Check this.
+   - **Enable easyDKIM signing** .
+   - **Publish DNS records to Route 53** — Note : Skip this in our case, because the domain’s hosted zone is in the **incredvalueplus AWS account**, not the Oro AWS account where we’re creating the identity. SES cannot auto-publish the DNS records across accounts. We will manually add them later in Route 53.
+   - **Enable Email From domain (Custom MAIL FROM)** .
 
-4. **DKIM Settings**
+4. **easyDKIM Settings**
    - **DKIM type:** Select **Easy DKIM** (simpler setup, SES manages DKIM keys automatically).
    - **DKIM signing key length:** Choose **2048-bit** (more secure than 1024-bit).
 
@@ -81,7 +81,7 @@ In this example, we will add the domain `incredvalueplus.com` to SES in the **Or
    - Enter a subdomain to use as the MAIL FROM address. This ensures SPF and DMARC alignment.
    - Example:
      ```
-     mail.incredvalueplus.com
+     noreply.incredvalueplus.com
      ```
      If your sending address is `noreply@incredvalueplus.com`, the MAIL FROM domain ensures that bounce messages and SPF checks align with your sending domain.
 
@@ -105,7 +105,7 @@ At the end of this step, you will have:
 Once created, SES will provide:
 - **3 CNAME records** for DKIM
 - **1 TXT record** for domain verification
-- **1 TXT record** for MAIL FROM SPF
+- **1 MX record** for MAIL FROM SPF
 - **1 TXT record** for DMARC (if you set it) — optional
 
 #### Example:
@@ -115,7 +115,7 @@ Once created, SES will provide:
 | CNAME | def456._domainkey.example.com     | def456.dkim.amazonses.com                          |
 | CNAME | ghi789._domainkey.example.com     | ghi789.dkim.amazonses.com                          |
 | TXT   | example.com                       | "v=spf1 include:amazonses.com -all"                |
-| TXT   | mail.example.com                  | "v=spf1 include:amazonses.com -all"                |
+| MX   | mail.example.com                  | "v=spf1 include:amazonses.com -all"                |
 | TXT   | _dmarc.example.com *(optional)*   | "v=DMARC1; p=none; rua=mailto:dmarc@example.com"   |
 
 ---
@@ -140,7 +140,7 @@ Once SES generates the DNS records for the new domain, we need to manually add t
 
 4. **TTL (Time to Live) Settings**
    - **CNAME records** (for DKIM): Use **1800 seconds** (30 minutes). SES recommends this as a balance between propagation speed and DNS caching efficiency.
-   - **TXT records** (SPF, domain verification, DMARC): Use **300 seconds** (5 minutes) for faster propagation during initial setup.
+   - **TXT/MX records** (SPF, domain verification, DMARC): Use **300 seconds** (5 minutes) for faster propagation during initial setup.
 
 5. **Routing Policy**
    - Choose **Simple routing**.
@@ -149,13 +149,13 @@ Once SES generates the DNS records for the new domain, we need to manually add t
    - SES typically provides:
      - 3 CNAME records (DKIM)
      - 1 TXT record (domain verification)
-     - 1 TXT record (SPF for MAIL FROM domain)
+     - 1 MX record (SPF for MAIL FROM domain)
      - (Optional) 1 TXT record (DMARC)
 
 7. **Save Changes**
    - Once all records are entered, click **Create records** to save them.
 
-✅ **Pro Tip:**
+  **Note:**
 After adding the records, you can verify them from your terminal before waiting for SES:
 ```bash
 dig CNAME abc123._domainkey.incredvalueplus.com
