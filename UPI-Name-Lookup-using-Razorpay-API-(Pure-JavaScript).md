@@ -1,42 +1,39 @@
-# UPI Name Lookup using Razorpay API (Pure JavaScript)
 
-This guide shows how to build a **minimal, pure JavaScript** script that:
+# Razorpay UPI Name Lookup
 
-> Takes **1 UPI ID** → Calls **Razorpay API** → Returns the **account holder name**
+## Purpose
 
-### No fluff. No frameworks.
-
-❌ No NestJS  
-❌ No microservices  
-❌ No Redis  
-❌ No factories  
-❌ No abstractions  
-
-✅ Just Node.js + Axios + Razorpay API
+ **JavaScript implementation** to fetch the account holder's name for a given UPI ID using Razorpay’s VPA validation API.
 
 ---
 
-## 1️⃣ Required Credentials
+## Problem Statement
 
-From your Razorpay Dashboard, you need:
+Given a UPI ID (e.g., `someone@okhdfcbank`), we want to:
+
+> Call Razorpay’s API → Validate the UPI → Retrieve the account holder’s name
+
+---
+
+## Required Credentials
+
+From Razorpay Dashboard:
 
 1. **Key ID** (client_id)
 2. **Key Secret** (client_secret)
 
-They look like:
+Example:
 
 ```
 rzp_test_xxxxxxxxxx
 xxxxxxxxxxxxxxxxxx
 ```
 
-> ⚠️ These must be kept **server-side only**. Never expose them in browser JavaScript.
+⚠️ These credentials must **never** be exposed in frontend or browser code.
 
 ---
 
-## 2️⃣ Razorpay API Endpoint
-
-Razorpay provides a UPI VPA validation API:
+## Razorpay API Used
 
 ### Endpoint
 
@@ -54,57 +51,34 @@ POST https://api.razorpay.com/v1/payments/validate/vpa
 
 ### Authentication
 
-Use **Basic Auth**:
+Razorpay uses **Basic Auth**:
 
 ```
-Base64(key_id:key_secret)
-```
-
----
-
-## 3️⃣ Project Setup
-
-### Step 1: Create a new folder
-
-```bash
-mkdir upi-lookup
-cd upi-lookup
-```
-
-### Step 2: Initialize Node project
-
-```bash
-npm init -y
-```
-
-### Step 3: Install Axios
-
-```bash
-npm install axios
+Authorization: Basic base64(key_id:key_secret)
 ```
 
 ---
 
-## 4️⃣ Create Script
+## High-Level Approach
 
-Create a file:
-
-```
-upi_lookup.js
-```
+1. Accept a UPI ID as input.
+2. Base64 encode Razorpay credentials.
+3. Call Razorpay’s VPA validation endpoint.
+4. Parse the response.
+5. Extract and return the `customer_name`.
 
 ---
 
-## 5️⃣ Minimal Working Code
+## Implementation
+
+### File: `upi_lookup.js`
 
 ```js
 const axios = require("axios");
 
-// 🔐 Razorpay credentials
 const RAZORPAY_KEY_ID = "rzp_test_xxxxx";
 const RAZORPAY_KEY_SECRET = "xxxxxxxxx";
 
-// UPI ID to verify
 const upiId = "someone@okhdfcbank";
 
 async function getNameFromUpi(upi) {
@@ -124,13 +98,9 @@ async function getNameFromUpi(upi) {
       }
     );
 
-    console.log("Full response:", response.data);
-
     if (response.data && response.data.customer_name) {
-      console.log("✅ Name:", response.data.customer_name);
       return response.data.customer_name;
     } else {
-      console.log("❌ Could not fetch name");
       return null;
     }
 
@@ -139,22 +109,24 @@ async function getNameFromUpi(upi) {
   }
 }
 
-getNameFromUpi(upiId);
+getNameFromUpi(upiId).then(name => {
+  console.log("Name:", name);
+});
 ```
 
 ---
 
-## 6️⃣ Run the Script
+## Installation & Run
 
 ```bash
+npm init -y
+npm install axios
 node upi_lookup.js
 ```
 
 ---
 
-## 7️⃣ Expected Output
-
-If the UPI is valid:
+## Expected Response
 
 ```json
 {
@@ -164,85 +136,3 @@ If the UPI is valid:
 }
 ```
 
-Console:
-
-```
-✅ Name: Ramesh Kumar
-```
-
----
-
-## 8️⃣ What This Really Does
-
-At its core, everything boils down to:
-
-```
-UPI → Razorpay → Name
-```
-
-Everything else in enterprise systems is just:
-
-• caching  
-• retries  
-• rate-limiting  
-• logging  
-• abstractions  
-• microservices  
-• business rules  
-
----
-
-## 9️⃣ Common Errors
-
-### 401 / 403 / Permission Denied
-
-If you get:
-
-```
-Unauthorized
-Forbidden
-Permission denied
-```
-
-It means:
-
-> ⚠️ Razorpay has NOT enabled this API for your account.
-
-This API is **restricted** and requires whitelisting.
-
----
-
-## 🔐 Security Warning
-
-Never expose your Razorpay credentials in:
-
-❌ Frontend JavaScript  
-❌ Browser  
-❌ Mobile apps  
-❌ GitHub public repos  
-
-Always keep them server-side.
-
----
-
-## 10️⃣ Want a Production-Ready Version?
-
-I can generate:
-
-✅ `.env` support  
-✅ CLI input  
-✅ Retry logic  
-✅ Timeout handling  
-✅ Proper error messages  
-✅ Logging  
-✅ Clean structure  
-
-Just say:
-
-> **"Give me the final production script"**
-
-and I’ll generate it.
-
----
-
-🔥 You now understand Razorpay UPI validation better than most developers.
